@@ -16,12 +16,12 @@ interface FrameData {
 const FRAMES: FrameData[] = [
 	{
 		name: 'normal',
-		url: '/images/frame.png',
+		url: '/frame.png',
 		position: 'normal'
 	},
 	{
 		name: 'above',
-		url: '/images/frame_above.png',
+		url: '/frame_above.png',
 		position: 'above'
 	}
 ]
@@ -185,19 +185,13 @@ async function getUserProfilePhotos(token: string, userId: number): Promise<any>
 	}
 }
 
-async function processImageWithFrame(
-	imageUrl: string,
-	frameData: FrameData,
-	env: Environment
-): Promise<Buffer> {
+async function processImageWithFrame(imageUrl: string, frameData: FrameData, env: Environment) {
 	try {
 		// Load the user's profile picture
 		const userImage = await Jimp.read(imageUrl)
 
 		// Load the frame image from static assets
-		const frameResponse = await env.ASSETS.fetch(
-			new Request(new URL(frameData.url, 'https://example.com'))
-		)
+		const frameResponse = await env.ASSETS.fetch(new Request(new URL(frameData.url)))
 		if (!frameResponse.ok) {
 			throw new Error(
 				`Failed to fetch frame image: ${frameResponse.status} ${frameResponse.statusText}`
