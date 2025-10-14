@@ -1,5 +1,6 @@
 import TelegramBot, { TelegramExecutionContext } from '@codebam/cf-workers-telegram-bot'
 import { Jimp } from 'jimp'
+import { Buffer } from 'node:buffer'
 
 export interface Environment {
 	SECRET_TELEGRAM_API_TOKEN: string
