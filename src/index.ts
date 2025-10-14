@@ -35,8 +35,8 @@ export default {
 					case 'message':
 						await context.reply(
 							'🎭 Fyysikkospeksi Taulubot\n\n' +
-								'Käytä komentoa /taulu saadaksesi profiilikuvasi Fyysikkospeksi-kehyksellä!\n\n' +
-								'Bot hakee automaattisesti profiilikuvasi ja lisää siihen kehyksen.'
+								'Use the /taulu command to get your profile picture with a Fyysikkospeksi frame!\n\n' +
+								'The bot automatically fetches your profile picture and adds the frame.'
 						)
 						break
 					default:
@@ -48,13 +48,13 @@ export default {
 				switch (context.update_type) {
 					case 'message':
 						try {
-							await context.reply('Käsittelen profiilikuvasi...')
+							await context.reply('Processing your profile picture...')
 
 							// Get user ID from the message
 							const message = context.update?.message
 							const user = message?.from
 							if (!user?.id) {
-								await context.reply('Virhe: Käyttäjätietoja ei löytynyt.')
+								await context.reply('Error: User information not found.')
 								return new Response('ok')
 							}
 
@@ -65,13 +65,18 @@ export default {
 							)
 							if (!profilePhotos || profilePhotos.total_count === 0) {
 								await context.reply(
-									'Virhe: Profiilikuvia ei löytynyt. Varmista että sinulla on profiilikuva asetettu.'
+									'Error: No profile pictures found. Please make sure you have a profile picture set.'
 								)
 								return new Response('ok')
 							}
 
 							// Get the largest profile photo
 							const photos = profilePhotos.photos[0] // First photo set
+							if (!photos || photos.length === 0) {
+								await context.reply('Error: No profile photos available.')
+								return new Response('ok')
+							}
+
 							const largestPhoto = photos.reduce((prev: any, current: any) =>
 								(prev.file_size || 0) > (current.file_size || 0) ? prev : current
 							)
@@ -89,10 +94,24 @@ export default {
 							const dataUrl = `data:image/png;base64,${base64Image}`
 
 							// Send the processed image back
-							await context.replyPhoto(dataUrl, '🎭 Profiilikuvasi Fyysikkospeksi-kehyksellä!')
+							await context.replyPhoto(
+								dataUrl,
+								'🎭 Your profile picture with Fyysikkospeksi frame!'
+							)
 						} catch (error) {
 							console.error('Error processing profile photo:', error)
-							await context.reply('Virhe profiilikuvan käsittelyssä. Yritä uudelleen.')
+							let errorMessage = 'Error processing profile picture. Please try again.'
+
+							if (error instanceof Error) {
+								if (error.message.includes('Telegram API error')) {
+									errorMessage =
+										'Unable to access your profile picture. Please make sure your profile picture is public and try again.'
+								} else if (error.message.includes('HTTP error')) {
+									errorMessage = 'Network error occurred. Please try again later.'
+								}
+							}
+
+							await context.reply(errorMessage)
 						}
 						break
 					default:
@@ -111,7 +130,23 @@ async function getUserProfilePhotos(token: string, userId: number): Promise<any>
 		const response = await fetch(
 			`https://api.telegram.org/bot${token}/getUserProfilePhotos?user_id=${userId}&limit=1`
 		)
-		const data = (await response.json()) as { result: any }
+
+		if (!response.ok) {
+			throw new Error(`HTTP error! status: ${response.status}`)
+		}
+
+		const data = (await response.json()) as {
+			ok: boolean
+			result: any
+			error_code?: number
+			description?: string
+		}
+
+		if (!data.ok) {
+			console.error('Telegram API error:', data.error_code, data.description)
+			throw new Error(`Telegram API error: ${data.description}`)
+		}
+
 		return data.result
 	} catch (error) {
 		console.error('Error fetching user profile photos:', error)

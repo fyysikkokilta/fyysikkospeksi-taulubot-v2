@@ -9,7 +9,7 @@ This is a Cloudflare Workers implementation of the Fyysikkospeksi Taulubot, orig
 - Add Fyysikkospeksi frames to profile pictures
 - Two frame types: normal and above (colorized)
 - Automatic image processing and resizing
-- Finnish language interface
+- English language interface
 - Local frame images included in `/images` directory
 
 ## Commands
