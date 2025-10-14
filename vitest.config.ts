@@ -8,4 +8,7 @@ export default defineWorkersConfig({
       },
     },
   },
+  esbuild: {
+    target: "es2022",
+  },
 });
