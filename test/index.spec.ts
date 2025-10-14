@@ -28,12 +28,12 @@ describe('Fyysikkospeksi Taulubot', () => {
 		const frames = [
 			{
 				name: 'normal',
-				url: './images/frame.png',
+				url: '/images/frame.png',
 				position: 'normal'
 			},
 			{
 				name: 'above',
-				url: './images/frame_above.png',
+				url: '/images/frame_above.png',
 				position: 'above'
 			}
 		]
@@ -46,10 +46,10 @@ describe('Fyysikkospeksi Taulubot', () => {
 	})
 
 	it('should have valid frame URLs', () => {
-		const frameUrls = ['./images/frame.png', './images/frame_above.png']
+		const frameUrls = ['/images/frame.png', '/images/frame_above.png']
 
 		frameUrls.forEach((url) => {
-			expect(url).toMatch(/^\.\/images\//)
+			expect(url).toMatch(/^\/images\//)
 			expect(url).toMatch(/\.png$/)
 		})
 	})

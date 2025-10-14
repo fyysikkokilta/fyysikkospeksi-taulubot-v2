@@ -3,6 +3,7 @@ import { Jimp } from 'jimp'
 
 export interface Environment {
 	SECRET_TELEGRAM_API_TOKEN: string
+	ASSETS: Fetcher
 }
 
 interface FrameData {
@@ -15,12 +16,12 @@ interface FrameData {
 const FRAMES: FrameData[] = [
 	{
 		name: 'normal',
-		url: './images/frame.png',
+		url: '/images/frame.png',
 		position: 'normal'
 	},
 	{
 		name: 'above',
-		url: './images/frame_above.png',
+		url: '/images/frame_above.png',
 		position: 'above'
 	}
 ]
@@ -97,7 +98,7 @@ export default {
 							const imageUrl = `https://api.telegram.org/file/bot${env.SECRET_TELEGRAM_API_TOKEN}/${fileData.result.file_path}`
 
 							// Process image with normal frame by default
-							const processedImage = await processImageWithFrame(imageUrl, FRAMES[0], request)
+							const processedImage = await processImageWithFrame(imageUrl, FRAMES[0], env)
 
 							// Convert buffer to base64 for Telegram
 							const base64Image = processedImage.toString('base64')
@@ -187,17 +188,24 @@ async function getUserProfilePhotos(token: string, userId: number): Promise<any>
 async function processImageWithFrame(
 	imageUrl: string,
 	frameData: FrameData,
-	request: Request
+	env: Environment
 ): Promise<Buffer> {
 	try {
 		// Load the user's profile picture
 		const userImage = await Jimp.read(imageUrl)
 
-		// Load the frame image from local files
-		// Create a URL for the local image relative to the worker's URL
-		const workerUrl = new URL(request.url)
-		const frameImageUrl = new URL(frameData.url, workerUrl.origin).toString()
-		const frameImage = await Jimp.read(frameImageUrl)
+		// Load the frame image from static assets
+		const frameResponse = await env.ASSETS.fetch(
+			new Request(new URL(frameData.url, 'https://example.com'))
+		)
+		if (!frameResponse.ok) {
+			throw new Error(
+				`Failed to fetch frame image: ${frameResponse.status} ${frameResponse.statusText}`
+			)
+		}
+
+		const frameImageBuffer = await frameResponse.arrayBuffer()
+		const frameImage = await Jimp.read(Buffer.from(frameImageBuffer))
 
 		// Resize user image to fit within the frame (maintaining aspect ratio)
 		const frameWidth = frameImage.width
