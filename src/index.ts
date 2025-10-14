@@ -98,7 +98,7 @@ export default {
 							const imageUrl = `https://api.telegram.org/file/bot${env.SECRET_TELEGRAM_API_TOKEN}/${fileData.result.file_path}`
 
 							// Process image with normal frame by default
-							const processedImage = await processImageWithFrame(imageUrl, FRAMES[0], env)
+							const processedImage = await processImageWithFrame(imageUrl, FRAMES[0], env, request)
 
 							// Convert buffer to base64 for Telegram
 							const base64Image = processedImage.toString('base64')
@@ -185,13 +185,19 @@ async function getUserProfilePhotos(token: string, userId: number): Promise<any>
 	}
 }
 
-async function processImageWithFrame(imageUrl: string, frameData: FrameData, env: Environment) {
+async function processImageWithFrame(
+	imageUrl: string,
+	frameData: FrameData,
+	env: Environment,
+	request: Request
+) {
 	try {
 		// Load the user's profile picture
 		const userImage = await Jimp.read(imageUrl)
 
-		// Load the frame image from static assets
-		const frameResponse = await env.ASSETS.fetch(new Request(new URL(frameData.url)))
+		// Load the frame image from static assets using the original request as base
+		const frameUrl = new URL(frameData.url, request.url)
+		const frameResponse = await env.ASSETS.fetch(new Request(frameUrl))
 		if (!frameResponse.ok) {
 			throw new Error(
 				`Failed to fetch frame image: ${frameResponse.status} ${frameResponse.statusText}`
