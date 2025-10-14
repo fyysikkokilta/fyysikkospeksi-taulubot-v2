@@ -15,12 +15,12 @@ interface FrameData {
 const FRAMES: FrameData[] = [
 	{
 		name: 'normal',
-		url: 'https://raw.githubusercontent.com/fyysikkokilta/fyysikkospeksi-taulubot/main/taulubot/images/frame.png',
+		url: './images/frame.png',
 		position: 'normal'
 	},
 	{
 		name: 'above',
-		url: 'https://raw.githubusercontent.com/fyysikkokilta/fyysikkospeksi-taulubot/main/taulubot/images/frame_above.png',
+		url: './images/frame_above.png',
 		position: 'above'
 	}
 ]
@@ -30,16 +30,13 @@ export default {
 		const bot = new TelegramBot(env.SECRET_TELEGRAM_API_TOKEN)
 
 		await bot
-			.on('start', async function (context: TelegramExecutionContext) {
+			.on('help', async function (context: TelegramExecutionContext) {
 				switch (context.update_type) {
 					case 'message':
 						await context.reply(
-							'🎭 Tervetuloa Fyysikkospeksi Taulubottiin!\n\n' +
-								'Lähetä minulle profiilikuvasi, niin lisään siihen Fyysikkospeksi-kehyksen!\n\n' +
-								'Käytettävissä olevat kehykset:\n' +
-								'• /normal - Tavallinen kehys\n' +
-								'• /above - Värikäs kehys yläpuolelle\n\n' +
-								'Lähetä kuva tai valitse komento!'
+							'🎭 Fyysikkospeksi Taulubot\n\n' +
+								'Käytä komentoa /taulu saadaksesi profiilikuvasi Fyysikkospeksi-kehyksellä!\n\n' +
+								'Bot hakee automaattisesti profiilikuvasi ja lisää siihen kehyksen.'
 						)
 						break
 					default:
@@ -47,40 +44,34 @@ export default {
 				}
 				return new Response('ok')
 			})
-			.on('normal', async function (context: TelegramExecutionContext) {
-				switch (context.update_type) {
-					case 'message':
-						await context.reply('Lähetä profiilikuvasi, niin lisään siihen tavallisen kehyksen!')
-						break
-					default:
-						break
-				}
-				return new Response('ok')
-			})
-			.on('above', async function (context: TelegramExecutionContext) {
-				switch (context.update_type) {
-					case 'message':
-						await context.reply('Lähetä profiilikuvasi, niin lisään siihen värikkään kehyksen!')
-						break
-					default:
-						break
-				}
-				return new Response('ok')
-			})
-			.on('photo', async function (context: TelegramExecutionContext) {
+			.on('taulu', async function (context: TelegramExecutionContext) {
 				switch (context.update_type) {
 					case 'message':
 						try {
-							await context.reply('Käsittelen kuvaa...')
+							await context.reply('Käsittelen profiilikuvasi...')
 
-							// Get the largest photo from the message
+							// Get user ID from the message
 							const message = context.update?.message
-							const photos = message?.photo
-							if (!photos || photos.length === 0) {
-								await context.reply('Virhe: Kuvia ei löytynyt.')
+							const user = message?.from
+							if (!user?.id) {
+								await context.reply('Virhe: Käyttäjätietoja ei löytynyt.')
 								return new Response('ok')
 							}
 
+							// Get user profile photos
+							const profilePhotos = await getUserProfilePhotos(
+								env.SECRET_TELEGRAM_API_TOKEN,
+								user.id
+							)
+							if (!profilePhotos || profilePhotos.total_count === 0) {
+								await context.reply(
+									'Virhe: Profiilikuvia ei löytynyt. Varmista että sinulla on profiilikuva asetettu.'
+								)
+								return new Response('ok')
+							}
+
+							// Get the largest profile photo
+							const photos = profilePhotos.photos[0] // First photo set
 							const largestPhoto = photos.reduce((prev: any, current: any) =>
 								(prev.file_size || 0) > (current.file_size || 0) ? prev : current
 							)
@@ -91,7 +82,7 @@ export default {
 							const imageUrl = `https://api.telegram.org/file/bot${env.SECRET_TELEGRAM_API_TOKEN}/${fileData.result.file_path}`
 
 							// Process image with normal frame by default
-							const processedImage = await processImageWithFrame(imageUrl, FRAMES[0])
+							const processedImage = await processImageWithFrame(imageUrl, FRAMES[0], request)
 
 							// Convert buffer to base64 for Telegram
 							const base64Image = processedImage.toString('base64')
@@ -100,8 +91,8 @@ export default {
 							// Send the processed image back
 							await context.replyPhoto(dataUrl, '🎭 Profiilikuvasi Fyysikkospeksi-kehyksellä!')
 						} catch (error) {
-							console.error('Error processing image:', error)
-							await context.reply('Virhe kuvan käsittelyssä. Yritä uudelleen.')
+							console.error('Error processing profile photo:', error)
+							await context.reply('Virhe profiilikuvan käsittelyssä. Yritä uudelleen.')
 						}
 						break
 					default:
@@ -115,13 +106,33 @@ export default {
 	}
 }
 
-async function processImageWithFrame(imageUrl: string, frameData: FrameData): Promise<Buffer> {
+async function getUserProfilePhotos(token: string, userId: number): Promise<any> {
+	try {
+		const response = await fetch(
+			`https://api.telegram.org/bot${token}/getUserProfilePhotos?user_id=${userId}&limit=1`
+		)
+		const data = (await response.json()) as { result: any }
+		return data.result
+	} catch (error) {
+		console.error('Error fetching user profile photos:', error)
+		throw error
+	}
+}
+
+async function processImageWithFrame(
+	imageUrl: string,
+	frameData: FrameData,
+	request: Request
+): Promise<Buffer> {
 	try {
 		// Load the user's profile picture
 		const userImage = await Jimp.read(imageUrl)
 
-		// Load the frame image
-		const frameImage = await Jimp.read(frameData.url)
+		// Load the frame image from local files
+		// Create a URL for the local image relative to the worker's URL
+		const workerUrl = new URL(request.url)
+		const frameImageUrl = new URL(frameData.url, workerUrl.origin).toString()
+		const frameImage = await Jimp.read(frameImageUrl)
 
 		// Resize user image to fit within the frame (maintaining aspect ratio)
 		const frameWidth = frameImage.width

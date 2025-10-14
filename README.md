@@ -14,15 +14,14 @@ This is a Cloudflare Workers implementation of the Fyysikkospeksi Taulubot, orig
 
 ## Commands
 
-- `/start` - Welcome message and instructions
-- `/normal` - Use normal frame
-- `/above` - Use colorized frame above
+- `/help` - Show bot information and instructions
+- `/taulu` - Process your profile picture with Fyysikkospeksi frame
 
 ## Usage
 
-1. Send `/start` to begin
-2. Send a photo or use a frame command
-3. Receive your photo with the Fyysikkospeksi frame!
+1. Send `/help` to see instructions
+2. Send `/taulu` to get your profile picture with a Fyysikkospeksi frame
+3. The bot automatically fetches your profile picture and adds the frame
 
 ## Deployment
 

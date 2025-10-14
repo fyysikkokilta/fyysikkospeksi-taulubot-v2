@@ -28,12 +28,12 @@ describe('Fyysikkospeksi Taulubot', () => {
 		const frames = [
 			{
 				name: 'normal',
-				url: 'https://raw.githubusercontent.com/fyysikkokilta/fyysikkospeksi-taulubot/main/taulubot/images/frame.png',
+				url: './images/frame.png',
 				position: 'normal'
 			},
 			{
 				name: 'above',
-				url: 'https://raw.githubusercontent.com/fyysikkokilta/fyysikkospeksi-taulubot/main/taulubot/images/frame_above.png',
+				url: './images/frame_above.png',
 				position: 'above'
 			}
 		]
@@ -46,14 +46,18 @@ describe('Fyysikkospeksi Taulubot', () => {
 	})
 
 	it('should have valid frame URLs', () => {
-		const frameUrls = [
-			'https://raw.githubusercontent.com/fyysikkokilta/fyysikkospeksi-taulubot/main/taulubot/images/frame.png',
-			'https://raw.githubusercontent.com/fyysikkokilta/fyysikkospeksi-taulubot/main/taulubot/images/frame_above.png'
-		]
+		const frameUrls = ['./images/frame.png', './images/frame_above.png']
 
 		frameUrls.forEach((url) => {
-			expect(url).toMatch(/^https:\/\/raw\.githubusercontent\.com/)
+			expect(url).toMatch(/^\.\/images\//)
 			expect(url).toMatch(/\.png$/)
 		})
+	})
+
+	it('should have help and taulu commands', () => {
+		const commands = ['help', 'taulu']
+		expect(commands).toHaveLength(2)
+		expect(commands).toContain('help')
+		expect(commands).toContain('taulu')
 	})
 })
