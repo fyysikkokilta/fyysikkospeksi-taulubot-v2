@@ -103,12 +103,22 @@ export default {
 							let errorMessage = 'Error processing profile picture. Please try again.'
 
 							if (error instanceof Error) {
+								console.error('Error details:', error.message)
+								console.error('Error stack:', error.stack)
+
 								if (error.message.includes('Telegram API error')) {
-									errorMessage =
-										'Unable to access your profile picture. Please make sure your profile picture is public and try again.'
+									errorMessage = `Unable to access your profile picture: ${error.message}. Please make sure your profile picture is public and try again.`
 								} else if (error.message.includes('HTTP error')) {
-									errorMessage = 'Network error occurred. Please try again later.'
+									errorMessage = `Network error occurred: ${error.message}. Please try again later.`
+								} else {
+									// Include the actual error message in user response
+									errorMessage = `Error processing profile picture: ${error.message}. Please try again.`
 								}
+							} else {
+								console.error('Unknown error type:', error)
+								errorMessage = `Error processing profile picture: ${String(
+									error
+								)}. Please try again.`
 							}
 
 							await context.reply(errorMessage)
@@ -127,11 +137,14 @@ export default {
 
 async function getUserProfilePhotos(token: string, userId: number): Promise<any> {
 	try {
-		const response = await fetch(
-			`https://api.telegram.org/bot${token}/getUserProfilePhotos?user_id=${userId}&limit=1`
-		)
+		const url = `https://api.telegram.org/bot${token}/getUserProfilePhotos?user_id=${userId}&limit=1`
+		console.log('Fetching profile photos for user:', userId)
+		console.log('API URL:', url.replace(token, 'TOKEN_HIDDEN'))
+
+		const response = await fetch(url)
 
 		if (!response.ok) {
+			console.error('HTTP response not ok:', response.status, response.statusText)
 			throw new Error(`HTTP error! status: ${response.status}`)
 		}
 
@@ -142,14 +155,21 @@ async function getUserProfilePhotos(token: string, userId: number): Promise<any>
 			description?: string
 		}
 
+		console.log('Telegram API response:', JSON.stringify(data, null, 2))
+
 		if (!data.ok) {
 			console.error('Telegram API error:', data.error_code, data.description)
 			throw new Error(`Telegram API error: ${data.description}`)
 		}
 
+		console.log('Profile photos result:', JSON.stringify(data.result, null, 2))
 		return data.result
 	} catch (error) {
 		console.error('Error fetching user profile photos:', error)
+		if (error instanceof Error) {
+			console.error('Error message:', error.message)
+			console.error('Error stack:', error.stack)
+		}
 		throw error
 	}
 }
