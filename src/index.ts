@@ -81,9 +81,19 @@ export default {
 								(prev.file_size || 0) > (current.file_size || 0) ? prev : current
 							)
 
-							// Get file info and download the image
-							const fileInfo = await context.getFile(largestPhoto.file_id)
-							const fileData = (await fileInfo.json()) as { result: { file_path: string } }
+							// Get file info using direct Telegram API call
+							const fileInfoResponse = await fetch(
+								`https://api.telegram.org/bot${env.SECRET_TELEGRAM_API_TOKEN}/getFile?file_id=${largestPhoto.file_id}`
+							)
+							const fileData = (await fileInfoResponse.json()) as {
+								ok: boolean
+								result: { file_path: string }
+							}
+
+							if (!fileData.ok) {
+								throw new Error(`Failed to get file info: ${JSON.stringify(fileData)}`)
+							}
+
 							const imageUrl = `https://api.telegram.org/file/bot${env.SECRET_TELEGRAM_API_TOKEN}/${fileData.result.file_path}`
 
 							// Process image with normal frame by default
